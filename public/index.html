@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataJud Puller - Integração de Processos CNJ</title>
+    <link rel="stylesheet" href="index.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar lateral para configurações e filtros -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-scale-balanced logo-icon"></i>
+                    <h2>DataJud<span>Puller</span></h2>
+                </div>
+            </div>
+
+
+            <!-- Seção de Filtros de Busca -->
+            <div class="card filter-card">
+                <h3><i class="fa-solid fa-sliders icon-gradient"></i> Filtros de Busca</h3>
+                
+                <div class="form-group">
+                    <label for="tribunal">Tribunal</label>
+                    <div class="input-with-icon">
+                        <i class="fa-solid fa-building-columns input-icon"></i>
+                        <select id="tribunal">
+                            <option value="tjsp" selected>TJSP - São Paulo</option>
+                            <option value="tjmg">TJMG - Minas Gerais</option>
+                            <option value="tjrj">TJRJ - Rio de Janeiro</option>
+                            <option value="tjpr">TJPR - Paraná</option>
+                            <option value="tjrs">TJRS - Rio Grande do Sul</option>
+                            <option value="trf1">TRF1 - 1ª Região</option>
+                            <option value="trf2">TRF2 - 2ª Região</option>
+                            <option value="trf3">TRF3 - 3ª Região</option>
+                            <option value="trf4">TRF4 - 4ª Região</option>
+                            <option value="trf5">TRF5 - 5ª Região</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="classe-codigo-select">Classe Processual</label>
+                    <div class="input-with-icon">
+                        <i class="fa-solid fa-gavel input-icon"></i>
+                        <select id="classe-codigo-select">
+                            <option value="">Todas as Classes</option>
+                            <option value="1116">Execução Fiscal (1116)</option>
+                            <option value="81">Busca e Apreensão em Alienação Fiduciária (81)</option>
+                            <option value="159">Execução de Título Extrajudicial (159)</option>
+                            <option value="7007">Procedimento Comum Cível (7007)</option>
+                            <option value="12078">Mandado de Segurança Cível (12078)</option>
+                            <option value="436">Cumprimento de Sentença (436)</option>
+                            <option value="283">Inquérito Policial (283)</option>
+                            <option value="custom">Outra (Digitar Código CNJ...)</option>
+                        </select>
+                    </div>
+                    <div class="input-with-icon" id="custom-classe-container" style="display: none; margin-top: 8px;">
+                        <i class="fa-solid fa-keyboard input-icon"></i>
+                        <input type="number" id="classe-codigo-custom" placeholder="Digite o código CNJ da classe...">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="comarca-ibge">Comarca (Nome ou IBGE)</label>
+                    <div class="input-with-icon">
+                        <i class="fa-solid fa-map-location-dot input-icon"></i>
+                        <input type="text" id="comarca-ibge" placeholder="Ex: Campinas ou 3550308">
+                    </div>
+                    <div class="quick-tags">
+                        <span class="quick-tag" data-comarca="Campinas">Campinas</span>
+                        <span class="quick-tag" data-comarca="3550308">São Paulo (SP)</span>
+                        <span class="quick-tag" data-comarca="Belo Horizonte">Belo Horizonte</span>
+                    </div>
+                </div>
+
+                <button id="btn-search" class="btn btn-primary btn-block">
+                    <i class="fa-solid fa-magnifying-glass"></i> Consultar DataJud
+                </button>
+            </div>
+        </aside>
+
+        <!-- Área Principal de Conteúdo -->
+        <main class="main-content">
+            <header class="main-header">
+                <div class="header-info">
+                    <h1>Integração DataJud</h1>
+                    <p>Consulte metadados do CNJ e sincronize processos no seu sistema</p>
+                </div>
+                <div class="header-stats">
+                    <div class="stat-badge">
+                        <i class="fa-solid fa-cloud-arrow-down badge-icon success"></i>
+                        <div>
+                            <span class="stat-number" id="total-imported-count">0</span>
+                            <span class="stat-label">Processos no Sistema</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Abas do Painel -->
+            <div class="tab-container">
+                <div class="tabs">
+                    <button class="tab-btn active" id="tab-btn-search" onclick="switchTab('search')">
+                        <i class="fa-solid fa-globe"></i> Resultados DataJud <span class="badge" id="search-results-badge" style="display:none;">0</span>
+                    </button>
+                    <button class="tab-btn" id="tab-btn-local" onclick="switchTab('local')">
+                        <i class="fa-solid fa-database"></i> Meu Sistema <span class="badge" id="local-results-badge">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conteúdo das Abas -->
+            <div class="tab-content-wrapper">
+                
+                <!-- Aba de Busca (Resultados do DataJud) -->
+                <section class="tab-content active" id="content-search">
+                    <div class="search-placeholder" id="search-placeholder">
+                        <div class="placeholder-graphics">
+                            <i class="fa-solid fa-server pulse-icon"></i>
+                        </div>
+                        <h2>Pronto para Consultar</h2>
+                        <p>Configure a chave API ou utilize o modo de simulação, ajuste os filtros desejados na barra lateral e clique em <strong>"Consultar DataJud"</strong> para buscar processos.</p>
+                    </div>
+
+                    <div class="loading-container" id="loading-container" style="display: none;">
+                        <div class="spinner"></div>
+                        <p>Buscando processos na API Pública do DataJud...</p>
+                    </div>
+
+                    <div class="error-container" id="error-container" style="display: none;">
+                        <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                        <h3 id="error-title">Falha na Busca</h3>
+                        <p id="error-msg">Não foi possível recuperar os dados da API.</p>
+                    </div>
+
+                    <div class="results-grid" id="results-grid" style="display: none;">
+                        <!-- Cards de processos carregados dinamicamente -->
+                    </div>
+                </section>
+
+                <!-- Aba de Banco Local (Meu Sistema) -->
+                <section class="tab-content" id="content-local">
+                    <div class="search-placeholder" id="local-placeholder">
+                        <div class="placeholder-graphics">
+                            <i class="fa-solid fa-box-open"></i>
+                        </div>
+                        <h2>Nenhum Processo Puxado</h2>
+                        <p>Os processos importados do DataJud ficarão armazenados localmente e serão listados aqui de forma permanente para consultas offline e acompanhamento.</p>
+                    </div>
+
+                    <div class="results-grid" id="local-grid" style="display: none;">
+                        <!-- Cards de processos locais carregados dinamicamente -->
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Detalhado do Processo -->
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="modal-header">
+                <span class="badge-tribunal" id="modal-tribunal">TJSP</span>
+                <h2 id="modal-process-number">0000000-00.2024.8.26.0000</h2>
+                <button class="btn btn-sm btn-secondary" onclick="copyProcessNumber()">
+                    <i class="fa-regular fa-copy"></i> Copiar Número
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Informações Gerais -->
+                <div class="modal-grid-2">
+                    <div class="info-group">
+                        <span class="info-label">Classe Processual</span>
+                        <span class="info-val" id="modal-class">Procedimento Comum Cível (7007)</span>
+                    </div>
+                    <div class="info-group">
+                        <span class="info-label">Órgão Julgador / Comarca</span>
+                        <span class="info-val" id="modal-court">1ª Vara Cível da Comarca de Campinas</span>
+                    </div>
+                    <div class="info-group">
+                        <span class="info-label">Data de Distribuição</span>
+                        <span class="info-val" id="modal-date">10/05/2024</span>
+                    </div>
+                    <div class="info-group">
+                        <span class="info-label">Grau de Jurisdição</span>
+                        <span class="info-val" id="modal-grau">Primeiro Grau (G1)</span>
+                    </div>
+                </div>
+
+                <hr class="modal-divider">
+
+                <!-- Partes do Processo -->
+                <div class="partes-section">
+                    <h3>Partes Envolvidas</h3>
+                    <div class="parties-list" id="modal-parties">
+                        <!-- Lista de autores e réus -->
+                    </div>
+                </div>
+
+                <hr class="modal-divider">
+
+                <!-- Movimentações (Timeline) -->
+                <div class="timeline-section">
+                    <h3>Movimentações do Processo</h3>
+                    <div class="timeline" id="modal-timeline">
+                        <!-- Linha do tempo de movimentações -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+                <button class="btn btn-success" id="modal-action-btn">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Puxar para o Sistema
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast">
+        <i class="fa-solid fa-check-circle toast-icon"></i>
+        <span class="toast-message" id="toast-message">Operação realizada com sucesso!</span>
+    </div>
+</body>
+</html>
